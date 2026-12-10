@@ -176,6 +176,11 @@ dialog::backdrop{background:rgba(34,48,92,.55)}
 dialog[open]{animation:up .5s var(--ease)}
 @keyframes up{from{opacity:0;transform:translateY(24px)}}
 .sheet{background:#fff;padding:24px;display:grid;gap:24px}
+.sheet:focus{outline:none}
+/* крестик: держится в углу, даже если окно прокрутить */
+.x{box-shadow:0 0 0 4px #fff;position:sticky;z-index:2;top:16px;justify-self:end;width:44px;height:44px;margin:-8px -8px -60px 0;border-radius:50%;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2 2l12 12M14 2L2 14' stroke='%2322305c' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E") center no-repeat;transition:transform .4s var(--ease)}
+.x:active{transform:scale(.92)}
+.sheet h2{margin-top:-24px;padding-right:38px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
@@ -193,6 +198,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
 .pick .lock::after{content:"";position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #fff;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='6.5' y='10' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M8.5 10V8a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E")}
 #view{width:auto;max-width:calc(100% - 32px);border-radius:var(--r-m)}
 #view button{display:block}
+#view .x{box-shadow:none;position:absolute;top:8px;right:8px;margin:0;background-color:#fff}
 #view img{display:block;max-width:100%;max-height:calc(100dvh - 32px);object-fit:contain}
 .toast{position:fixed;z-index:30;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 24px;border-radius:24px;width:max-content;max-width:calc(100% - 32px);text-align:center}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -267,7 +273,8 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   </section>
 </main>
 
-<dialog id="who" aria-labelledby="whoT"><form class="sheet" id="whoForm">
+<dialog id="who" aria-labelledby="whoT"><form class="sheet" id="whoForm" tabindex="-1" autofocus>
+  <button class="x" type="button" data-close aria-label="закрыть"></button>
   <h2 id="whoT">давай знакомиться</h2>
   <label class="f" for="name">имя<input type="text" id="name" maxlength="30" required autocomplete="given-name"></label>
   <fieldset><legend>аватарка</legend><div class="pick" id="pick"></div></fieldset>
@@ -276,14 +283,16 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   <div class="row"><button class="blob" type="submit" id="whoOk">войти</button><button class="txt" type="button" data-close>потом</button></div>
 </form></dialog>
 
-<dialog id="add" aria-labelledby="addT"><form class="sheet" id="addForm">
+<dialog id="add" aria-labelledby="addT"><form class="sheet" id="addForm" tabindex="-1" autofocus>
+  <button class="x" type="button" data-close aria-label="закрыть"></button>
   <h2 id="addT">своя идея</h2>
   <label class="f" for="title">что делаем<input type="text" id="title" maxlength="80" required placeholder="лепим пельмени"></label>
   <label class="f" for="price">примерно с человека, ₽<input type="number" id="price" min="0" step="1" inputmode="numeric" placeholder="0, если бесплатно"></label>
   <div class="row"><button class="blob" type="submit">добавить</button><button class="txt" type="button" data-close>отмена</button></div>
 </form></dialog>
 
-<dialog id="close" aria-labelledby="closeT"><form class="sheet" id="closeForm">
+<dialog id="close" aria-labelledby="closeT"><form class="sheet" id="closeForm" tabindex="-1" autofocus>
+  <button class="x" type="button" data-close aria-label="закрыть"></button>
   <h2 id="closeT">назначаем встречу</h2>
   <label class="f" for="winner">что делаем<select id="winner"></select></label>
   <div class="two">
@@ -295,7 +304,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   <div class="row"><button class="blob" type="submit">назначить</button><button class="txt" type="button" data-close>отмена</button></div>
 </form></dialog>
 
-<dialog id="view" aria-label="фото"><button type="button" data-close aria-label="закрыть фото"><img id="viewImg" alt=""></button></dialog>
+<dialog id="view" aria-label="фото"><button class="x" type="button" data-close aria-label="закрыть"></button><button type="button" data-close aria-label="закрыть фото"><img id="viewImg" alt=""></button></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
