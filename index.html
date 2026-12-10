@@ -186,9 +186,11 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
 .pick .ava{width:100%;height:100%;transition:transform .4s var(--ease)}
 .pick input:checked+.ava{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .pick input:focus-visible+.ava{outline:3px solid #5d78f0;outline-offset:5px}
-.busy{margin-top:16px;padding:12px 16px;border-radius:var(--r-s);background:var(--soft);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.busy ul{display:flex;flex-wrap:wrap;gap:4px}
-.busy .ava{width:28px;height:28px;opacity:.55}
+/* занята: бледная и с замочком */
+.pick .lock{cursor:not-allowed}
+.pick .lock input{cursor:not-allowed}
+.pick .lock .ava{opacity:.4}
+.pick .lock::after{content:"";position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #fff;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='6.5' y='10' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M8.5 10V8a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E")}
 #view{width:auto;max-width:calc(100% - 32px);border-radius:var(--r-m)}
 #view button{display:block}
 #view img{display:block;max-width:100%;max-height:calc(100dvh - 32px);object-fit:contain}
@@ -268,7 +270,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
 <dialog id="who" aria-labelledby="whoT"><form class="sheet" id="whoForm">
   <h2 id="whoT">давай знакомиться</h2>
   <label class="f" for="name">имя<input type="text" id="name" maxlength="30" required autocomplete="given-name"></label>
-  <fieldset><legend>аватарка</legend><div class="pick" id="pick"></div><div class="busy" id="busy" hidden></div></fieldset>
+  <fieldset><legend>аватарка</legend><div class="pick" id="pick"></div></fieldset>
   <label class="f" for="limit">сколько готова потратить на встречу, ₽<input type="number" id="limit" min="0" step="1" inputmode="numeric" placeholder="можно не указывать"></label>
   <label class="f" for="code" id="codeRow">кодовое слово<input type="text" id="code" maxlength="60" placeholder="спроси у арины" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
   <div class="row"><button class="blob" type="submit" id="whoOk">войти</button><button class="txt" type="button" data-close>потом</button></div>
@@ -646,10 +648,10 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
     const taken = new Set(edit ? S.members.filter((x) => x !== m).map((x) => x.avatar) : S.taken), keys = Object.keys(AVA);
     if (keys.every((x) => taken.has(x) || (edit && m && x === m.avatar))) taken.clear();
     const cur = edit && m ? m.avatar : keys.find((x) => !taken.has(x));
-    const busy = keys.filter((x) => taken.has(x) && x !== cur);
-    $("pick").replaceChildren(...keys.filter((x) => !busy.includes(x)).map((x) => el("label", { title: AVA[x][0] }, el("input", { type: "radio", name: "ava", value: x, checked: x === cur, "aria-label": AVA[x][0] }), ava(x))));
-    $("busy").hidden = !busy.length;
-    $("busy").replaceChildren(el("span", { class: "s" }, "уже заняты"), el("ul", {}, busy.map((x) => el("li", { role: "img", "aria-label": AVA[x][0] }, ava(x)))));
+    $("pick").replaceChildren(...keys.map((x) => {
+      const busy = taken.has(x) && x !== cur, label = AVA[x][0] + (busy ? ", уже занята" : "");
+      return el("label", { title: label, class: busy ? "lock" : null }, el("input", { type: "radio", name: "ava", value: x, checked: x === cur, disabled: busy, "aria-label": label }), ava(x));
+    }));
     if (!$("who").open) $("who").showModal();
   }
   $("meBtn").addEventListener("click", () => openWho(true));
