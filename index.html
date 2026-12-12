@@ -278,7 +278,6 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   <h2 id="whoT">давай знакомиться</h2>
   <label class="f" for="name">имя<input type="text" id="name" maxlength="30" required autocomplete="given-name"></label>
   <fieldset><legend>аватарка</legend><div class="pick" id="pick"></div></fieldset>
-  <label class="f" for="limit">сколько готова потратить на встречу, ₽<input type="number" id="limit" min="0" step="1" inputmode="numeric" placeholder="можно не указывать"></label>
   <label class="f" for="code" id="codeRow">кодовое слово<input type="text" id="code" maxlength="60" placeholder="спроси у арины" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
   <div class="row"><button class="blob" type="submit" id="whoOk">войти</button><button class="txt" type="button" data-close>потом</button></div>
 </form></dialog>
@@ -462,11 +461,9 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
       .sort((a, b) => a.no.length - b.no.length || b.yes.length - a.yes.length || a.day.localeCompare(b.day))
       .sort((a, b) => (b.yes.length - b.no.length) - (a.yes.length - a.no.length)).slice(0, 3);
   }
-  function money(price) {
-    if (!price) return ["бесплатно"];
-    const w = S.members.filter((m) => typeof m.limit === "number"), f = w.filter((m) => m.limit >= price);
-    return ["примерно " + rub(price) + " с человека", w.length ? "по карману " + f.length + " из " + w.length + (f.length ? ": " + f.map((m) => m.name).join(", ") : "") : "лимиты пока никто не указал"];
-  }
+  /* только примерная цена: кому по карману, девочки решают сами */
+  const money = (price) => [price ? "примерно " + rub(price) + " с человека" : "бесплатно"];
+
   const wait = () => (S.status === "loading" ? (S.offline ? "жду связь..." : "загружаю...") : S.status === "join" ? "появится, когда войдешь" : "здесь пока пусто");
   function ready() {
     if (S.status === "ok") return true;
@@ -615,7 +612,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
     for (const m of S.members) {
       const k = "g" + m.id, open = UI.open.has(k), left = HEARTS - used(m);
       box.append(el("button", { class: "girl", type: "button", "data-k": k, "aria-expanded": String(open), onclick: () => toggle(k) }, ava(m.avatar), el("span", { class: "nm" }, el("span", {}, m.name), el("i", { class: "chev" })),
-        open ? el("span", { class: "s" }, typeof m.limit === "number" ? "до " + rub(m.limit) + " за встречу" : "лимит не указан", el("br"), S.club.nextIdea ? "ждет встречу" : left ? "еще " + left + " " + plural(left, "сердечко", "сердечка", "сердечек") : "все сердечки отданы") : null));
+        open ? el("span", { class: "s" }, S.club.nextIdea ? "ждет встречу" : left ? "еще " + left + " " + plural(left, "сердечко", "сердечка", "сердечек") : "все сердечки отданы") : null));
     }
   }
 
@@ -654,7 +651,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
     edit = isEdit === true; const m = me();
     $("whoT").textContent = edit ? "мой профиль" : "давай знакомиться"; $("whoOk").textContent = edit ? "сохранить" : "войти";
     $("codeRow").hidden = edit || S.invited; $("code").required = !edit && !S.invited;
-    $("name").value = edit && m ? m.name : S.tgName; $("limit").value = edit && m && typeof m.limit === "number" ? m.limit : "";
+    $("name").value = edit && m ? m.name : S.tgName;
     const taken = new Set(edit ? S.members.filter((x) => x !== m).map((x) => x.avatar) : S.taken), keys = Object.keys(AVA);
     if (keys.every((x) => taken.has(x) || (edit && m && x === m.avatar))) taken.clear();
     const cur = edit && m ? m.avatar : keys.find((x) => !taken.has(x));
@@ -677,7 +674,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Math.min(1e7, Math.max(0, Math.round(Number(v)) || 0)); };
   onSubmit("whoForm", async () => {
     const name = $("name").value.trim().slice(0, 30); if (!name) return false;
-    const a = { member_name: name, member_limit: num("limit"), member_avatar: ($("pick").querySelector(":checked") || { value: "daisy" }).value }, was = edit;
+    const a = { member_name: name, member_limit: null, member_avatar: ($("pick").querySelector(":checked") || { value: "daisy" }).value }, was = edit;
     const ok = await write(was ? "dk_profile" : "dk_join", was ? a : { ...a, code: $("code").value.trim() });
     if (ok) toast(was ? "сохранено" : "привет, " + name); return ok;
   });
