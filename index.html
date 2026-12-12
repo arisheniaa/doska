@@ -288,7 +288,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
   <h2 id="addT">своя идея</h2>
   <label class="f" for="title">что делаем<input type="text" id="title" maxlength="80" required placeholder="лепим пельмени"></label>
   <label class="f" for="price">примерно с человека, ₽<input type="number" id="price" min="0" step="1" inputmode="numeric" placeholder="0, если бесплатно"></label>
-  <div class="row"><button class="blob" type="submit">добавить</button><button class="txt" type="button" data-close>отмена</button></div>
+  <div class="row"><button class="blob" type="submit" id="addOk">добавить</button><button class="txt" type="button" data-close>отмена</button></div>
 </form></dialog>
 
 <dialog id="close" aria-labelledby="closeT"><form class="sheet" id="closeForm" tabindex="-1" autofocus>
@@ -410,7 +410,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
       render(); if (first) openWho();
       return;
     }
-    Object.assign(S, { status: "ok", loaded: true, meId: st.me, today: st.today, owner: st.owner, invite: st.invite, club: st.club, ideas: st.ideas, members: st.members, photos: st.photos, days: st.days });
+    Object.assign(S, { status: "ok", loaded: true, meId: st.me, today: st.today, owner: st.owner, canEdit: !!st.canEdit, invite: st.invite, club: st.club, ideas: st.ideas, members: st.members, photos: st.photos, days: st.days });
     render();
   }
   function fail(e) {
@@ -564,6 +564,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
         const by = i.by && byId(i.by), more = el("div", { class: "more-box" }, money(i.price).map((t) => el("p", { class: "s" }, t)),
           i.g.length ? el("p", { class: "s" }, "сердечки: " + i.g.map(([x, c]) => x.name + (c > 1 ? " ×" + c : "")).join(", ")) : null, by ? el("p", { class: "s" }, "идея: " + by.name) : null);
         const row = el("div", { class: "row" });
+        if (S.canEdit && (S.owner || (i.by && i.by === S.meId))) row.append(el("button", { class: "txt", type: "button", "data-k": "e" + i.id, onclick: () => openIdea(i) }, "изменить"));
         if (S.owner || (i.by && i.by === S.meId)) row.append(armed(el("button", { class: "txt", type: "button" }, "удалить идею"), "точно удалить?", () => write("dk_delete_idea", { idea: i.id })));
         if (row.children.length) more.append(row);
         card.append(more);
@@ -681,11 +682,22 @@ legend{padding:0;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--i
     if (ok) toast(was ? "сохранено" : "привет, " + name); return ok;
   });
   $("allBtn").addEventListener("click", () => { UI.all = !UI.all; render(); });
-  $("addBtn").addEventListener("click", () => { if (ready()) { $("add").showModal(); } });
+  /* одно окно на новую идею и на правку своей */
+  let editing = null;
+  function openIdea(i) {
+    if (!ready()) return;
+    editing = i ? i.id : null;
+    $("addT").textContent = i ? "правим идею" : "своя идея"; $("addOk").textContent = i ? "сохранить" : "добавить";
+    if (i) { $("title").value = i.title; $("price").value = i.price || ""; } else if (editing === null && $("addOk").dataset.was) $("addForm").reset();
+    $("addOk").dataset.was = i ? "edit" : "";
+    $("add").showModal();
+  }
+  $("addBtn").addEventListener("click", () => openIdea(null));
   onSubmit("addForm", async () => {
     const title = $("title").value.trim().slice(0, 80); if (!title) return false;
-    const ok = await write("dk_add_idea", { title, price: num("price") || 0 });
-    if (ok) { $("addForm").reset(); toast("идея добавлена"); } return ok;
+    const price = num("price") || 0, ed = editing;
+    const ok = await write(ed ? "dk_edit_idea" : "dk_add_idea", ed ? { idea: ed, title, price } : { title, price });
+    if (ok) { $("addForm").reset(); $("addOk").dataset.was = ""; toast(ed ? "идея исправлена" : "идея добавлена"); } return ok;
   });
   const dateHint = () => { const d = $("date").value, k = marks(d); $("dateHint").textContent = !d ? "" : "в этот день могут " + k.yes.length + ", не могут " + k.no.length + (k.no.length ? ": " + k.no.map((m) => m.name).join(", ") : ""); };
   $("date").addEventListener("input", dateHint);
